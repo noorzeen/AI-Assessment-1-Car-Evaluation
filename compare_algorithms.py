@@ -1,61 +1,102 @@
 
+import csv
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
+
+from algorithm_1 import classify_car as classify_1
+from algorithm_2 import classify_car as classify_2
+
 # AI Assessment 1 - Comparative Evaluation
-# AI assistance used to develop the comparison graph.
+# AI assistance used for comparison and code restructuring.
 
-# Confusion matrices from the two experiments
-matrix_1 = np.array([
-    [1209, 0, 0, 1],
-    [384, 0, 0, 0],
-    [59, 0, 0, 10],
-    [52, 0, 0, 13]
-])
+# Dataset location
+data_file = Path(__file__).parent / "data" / "car.data"
 
-matrix_2 = np.array([
-    [1008, 198, 0, 4],
-    [0, 374, 0, 10],
-    [0, 39, 0, 30],
-    [0, 13, 0, 52]
-])
+columns = [
+    "buying", "maint", "doors", "persons",
+    "lug_boot", "safety", "class"
+]
 
+labels = ["unacc", "acc", "good", "vgood"]
 
-# Calculate evaluation metrics
-def calculate_metrics(matrix):
+# Store actual and predicted classifications
+actual_classes = []
+predictions_1 = []
+predictions_2 = []
 
-    correct = np.diag(matrix)
+# Run both algorithms on the same dataset
+with data_file.open("r", encoding="utf-8") as file:
 
-    accuracy = correct.sum() / matrix.sum()
+    reader = csv.DictReader(file, fieldnames=columns)
 
-    precision = np.divide(
-        correct,
-        matrix.sum(axis=0),
-        out=np.zeros(4),
-        where=matrix.sum(axis=0) != 0
-    )
+    for car in reader:
 
-    recall = correct / matrix.sum(axis=1)
+        prediction_1, explanation_1 = classify_1(car)
+        prediction_2, explanation_2 = classify_2(car)
 
-    f1 = np.divide(
-        2 * precision * recall,
-        precision + recall,
-        out=np.zeros(4),
-        where=(precision + recall) != 0
-    )
+        actual_classes.append(car["class"])
+        predictions_1.append(prediction_1)
+        predictions_2.append(prediction_2)
+
+# Generate confusion matrices automatically
+matrix_1 = confusion_matrix(
+    actual_classes,
+    predictions_1,
+    labels=labels
+)
+
+matrix_2 = confusion_matrix(
+    actual_classes,
+    predictions_2,
+    labels=labels
+)
+
+# Calculate evaluation metrics directly from predictions
+def calculate_metrics(actual, predicted):
 
     return [
-        accuracy * 100,
-        precision.mean() * 100,
-        recall.mean() * 100,
-        f1.mean() * 100
+        accuracy_score(actual, predicted) * 100,
+
+        precision_score(
+            actual, predicted,
+            labels=labels,
+            average="macro",
+            zero_division=0
+        ) * 100,
+
+        recall_score(
+            actual, predicted,
+            labels=labels,
+            average="macro",
+            zero_division=0
+        ) * 100,
+
+        f1_score(
+            actual, predicted,
+            labels=labels,
+            average="macro",
+            zero_division=0
+        ) * 100
     ]
 
 
 # Calculate results for both algorithms
-algorithm_1 = calculate_metrics(matrix_1)
-algorithm_2 = calculate_metrics(matrix_2)
+algorithm_1 = calculate_metrics(
+    actual_classes, predictions_1
+)
+
+algorithm_2 = calculate_metrics(
+    actual_classes, predictions_2
+)
 
 metrics = [
     "Accuracy",
@@ -64,8 +105,29 @@ metrics = [
     "Macro F1-score"
 ]
 
+# Calculate classification coverage
+coverage_1 = (
+    sum(p != "unknown" for p in predictions_1)
+    / len(actual_classes) * 100
+)
+
+coverage_2 = (
+    sum(p != "unknown" for p in predictions_2)
+    / len(actual_classes) * 100
+)
+
 # Display comparison in the terminal
 print("\n===== ALGORITHM COMPARISON =====")
+
+print("Total records:", len(actual_classes))
+
+print("\nAlgorithm 1 Confusion Matrix:")
+print(matrix_1)
+
+print("\nAlgorithm 2 Confusion Matrix:")
+print(matrix_2)
+
+print("\nPerformance Metrics:")
 
 for i, metric in enumerate(metrics):
     print(
@@ -73,6 +135,11 @@ for i, metric in enumerate(metrics):
         f"Algorithm 1 = {algorithm_1[i]:.2f}% | "
         f"Algorithm 2 = {algorithm_2[i]:.2f}%"
     )
+
+print(
+    f"Coverage: Algorithm 1 = {coverage_1:.2f}% | "
+    f"Algorithm 2 = {coverage_2:.2f}%"
+)
 
 # Create comparison chart
 x = np.arange(len(metrics))

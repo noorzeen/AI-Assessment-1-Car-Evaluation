@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 
 # AI Assessment 1 - Car Evaluation Dataset
 # Algorithm 1: Explainable Rule-Based Classification
-# AI assistance used to develop the evaluation section.
+# AI assistance used for evaluation and code restructuring.
 
 # Dataset location
 data_file = Path(__file__).parent / "data" / "car.data"
@@ -50,106 +50,102 @@ columns = [
 ]
 
 
-# Evaluation counters
-correct = 0
-total = 0
-covered = 0
+# Run evaluation only when executed directly
+if __name__ == "__main__":
 
-# Store actual and predicted classifications
-actual_classes = []
-predicted_classes = []
+    # Evaluation counters
+    correct = 0
+    total = 0
+    covered = 0
 
+    # Store actual and predicted classifications
+    actual_classes = []
+    predicted_classes = []
 
-# Read the dataset
-with data_file.open("r", encoding="utf-8") as file:
+    # Read the dataset
+    with data_file.open("r", encoding="utf-8") as file:
 
-    reader = csv.DictReader(file, fieldnames=columns)
+        reader = csv.DictReader(file, fieldnames=columns)
 
-    for car in reader:
+        for car in reader:
 
-        # Get prediction and explanation
-        prediction, explanation = classify_car(car)
+            # Get prediction and explanation
+            prediction, explanation = classify_car(car)
 
-        # Actual classification from dataset
-        actual = car["class"]
+            # Actual classification from dataset
+            actual = car["class"]
 
-        actual_classes.append(actual)
-        predicted_classes.append(prediction)
+            actual_classes.append(actual)
+            predicted_classes.append(prediction)
 
-        total += 1
+            total += 1
 
-        # Count classified cars
-        if prediction != "unknown":
-            covered += 1
+            # Count classified cars
+            if prediction != "unknown":
+                covered += 1
 
-        # Count correct predictions
-        if prediction == actual:
-            correct += 1
+            # Count correct predictions
+            if prediction == actual:
+                correct += 1
 
+    # Calculate accuracy and coverage
+    accuracy = (correct / total) * 100
+    coverage = (covered / total) * 100
 
-# Calculate accuracy and coverage
-accuracy = (correct / total) * 100
-coverage = (covered / total) * 100
+    # Display results
+    print("\n===== AI ASSESSMENT 1 =====")
+    print("Algorithm 1: Rule-Based Car Classification")
+    print("===========================")
 
+    print("Total cars:", total)
+    print("Correct predictions:", correct)
+    print("Accuracy:", round(accuracy, 2), "%")
+    print("Rule coverage:", round(coverage, 2), "%")
 
-# Display results
-print("\n===== AI ASSESSMENT 1 =====")
-print("Algorithm 1: Rule-Based Car Classification")
-print("===========================")
+    print("===========================")
 
-print("Total cars:", total)
-print("Correct predictions:", correct)
-print("Accuracy:", round(accuracy, 2), "%")
-print("Rule coverage:", round(coverage, 2), "%")
+    # Classification report
+    labels = ["unacc", "acc", "good", "vgood"]
 
-print("===========================")
+    print("\nClassification Report:")
 
+    print(classification_report(
+        actual_classes,
+        predicted_classes,
+        labels=labels,
+        digits=4,
+        zero_division=0
+    ))
 
-# Classification report
-labels = ["unacc", "acc", "good", "vgood"]
+    # Calculate confusion matrix
+    matrix = confusion_matrix(
+        actual_classes,
+        predicted_classes,
+        labels=labels
+    )
 
-print("\nClassification Report:")
+    print("\nConfusion Matrix:")
+    print(matrix)
 
-print(classification_report(
-    actual_classes,
-    predicted_classes,
-    labels=labels,
-    digits=4,
-    zero_division=0
-))
+    # Create confusion matrix figure
+    display = ConfusionMatrixDisplay(
+        confusion_matrix=matrix,
+        display_labels=labels
+    )
 
+    display.plot(cmap="Blues")
 
-# Calculate confusion matrix
-matrix = confusion_matrix(
-    actual_classes,
-    predicted_classes,
-    labels=labels
-)
+    plt.title("Algorithm 1 - Confusion Matrix")
+    plt.tight_layout()
 
-print("\nConfusion Matrix:")
-print(matrix)
+    # Save figure for the research paper
+    figure_path = (
+        Path(__file__).parent
+        / "algorithm_1_confusion_matrix.png"
+    )
 
+    plt.savefig(figure_path, dpi=300)
 
-# Create confusion matrix figure
-display = ConfusionMatrixDisplay(
-    confusion_matrix=matrix,
-    display_labels=labels
-)
+    print("\nFigure saved to:", figure_path)
 
-display.plot(cmap="Blues")
-
-plt.title("Algorithm 1 - Confusion Matrix")
-plt.tight_layout()
-
-
-# Save figure for the research paper
-figure_path = (
-    Path(__file__).parent
-    / "algorithm_1_confusion_matrix.png"
-)
-
-plt.savefig(figure_path, dpi=300)
-
-print("\nFigure saved to:", figure_path)
-
-plt.show()
+    plt.show()
